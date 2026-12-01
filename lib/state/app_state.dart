@@ -86,7 +86,10 @@ class AppState extends ChangeNotifier {
       if (code.isEmpty || code.startsWith('5')) {
         return 'Sem conexão com o servidor. Verifique a internet (ou se o banco está pausado no Supabase).';
       }
-      return 'E-mail ou senha incorretos.';
+      if (e.message.toLowerCase().contains('invalid login credentials')) {
+        return 'E-mail ou senha incorretos.';
+      }
+      return 'Erro do servidor (${e.statusCode}): ${e.message}';
     } catch (_) {
       return 'Sem conexão com o servidor. Verifique a internet (ou se o banco está pausado no Supabase).';
     }
