@@ -8,6 +8,7 @@ import 'package:uuid/uuid.dart';
 import '../config.dart';
 import '../data/local_db.dart';
 import '../models/morador.dart';
+import '../util/formatos.dart';
 
 enum SyncStatus { nunca, sincronizando, ok, offline, login, semPermissao, naoConfigurado }
 
@@ -73,10 +74,11 @@ class AppState extends ChangeNotifier {
     final sb = _sb;
     if (sb == null) return 'O app foi compilado sem os dados do Supabase (veja o README).';
     try {
+      final emailReal = loginParaEmail(email);
       await sb.auth
-          .signInWithPassword(email: email.trim(), password: senha)
+          .signInWithPassword(email: emailReal, password: senha)
           .timeout(const Duration(seconds: 20));
-      usuarioEmail = email.trim().toLowerCase();
+      usuarioEmail = emailReal;
       await _prefs.setString('usuario_email', usuarioEmail!);
       notifyListeners();
       unawaited(sincronizar());
@@ -87,7 +89,7 @@ class AppState extends ChangeNotifier {
         return 'Sem conexão com o servidor. Verifique a internet (ou se o banco está pausado no Supabase).';
       }
       if (e.message.toLowerCase().contains('invalid login credentials')) {
-        return 'E-mail ou senha incorretos.';
+        return 'Usuário ou senha incorretos.';
       }
       return 'Erro do servidor (${e.statusCode}): ${e.message}';
     } catch (_) {
@@ -106,6 +108,76 @@ class AppState extends ChangeNotifier {
     await local.apagarTudo();
     status = supabaseConfigurado ? SyncStatus.nunca : SyncStatus.naoConfigurado;
     await recarregar();
+  }
+
+
+  // ---------------- usuários (login por nome) ----------------
+  /// Logins sem "@" viram um e-mail interno: "maria" -> maria@usuarios.talao-aluguel.app
+  static const dominioLogin = 'usuarios.talao-aluguel.app';
+
+  static String normalizarUsuario(String s) => semAcento(s.trim().toLowerCase())
+      .replaceAll(RegExp(r'\s+'), '.')
+      .replaceAll(RegExp(r'[^a-z0-9._-]'), '');
+
+  static String loginParaEmail(String login) {
+    final t = login.trim().toLowerCase();
+    if (t.contains('@')) return t;
+    return '${normalizarUsuario(t)}@$dominioLogin';
+  }
+
+  /// O que mostrar na tela: o nome de usuário (ou o e-mail, para quem entra com e-mail).
+  String get usuarioExibicao {
+    final e = usuarioEmail ?? '';
+    return e.endsWith('@$dominioLogin') ? e.substring(0, e.length - dominioLogin.length - 1) : e;
+  }
+
+  /// Cadastra um novo login sem derrubar a sessão de quem está logado.
+  Future<String?> cadastrarUsuario({required String nome, required String usuario, required String senha}) async {
+    final sb = _sb;
+    if (sb == null) return 'App sem configuração do Supabase.';
+    if (sb.auth.currentSession == null) return 'Sua sessão expirou. Entre de novo e tente outra vez.';
+    final login = usuario.contains('@') ? usuario.trim().toLowerCase() : normalizarUsuario(usuario);
+    if (login.isEmpty) return 'Informe o usuário.';
+    if (senha.length < 6) return 'A senha precisa ter pelo menos 6 caracteres.';
+    final email = loginParaEmail(login);
+    const t = Duration(seconds: 20);
+
+    // 1) libera o login na tabela de membros (só membros conseguem fazer isso)
+    try {
+      await sb
+          .from('membros')
+          .upsert({'email': email, 'nome': nome.trim()}, onConflict: 'email', ignoreDuplicates: true)
+          .timeout(t);
+    } on PostgrestException catch (e) {
+      return 'Sem permissão para cadastrar usuários (${e.message}). Rode o SQL de atualização no Supabase.';
+    } catch (_) {
+      return 'Sem conexão com o servidor.';
+    }
+
+    // 2) cria o login num cliente separado (não mexe na sessão atual)
+    final tmp = GoTrueClient(
+      url: '$supabaseUrl/auth/v1',
+      headers: {'apikey': supabaseAnonKey},
+      autoRefreshToken: false,
+      flowType: AuthFlowType.implicit,
+    );
+    try {
+      await tmp.signUp(email: email, password: senha, data: {'nome': nome.trim()}).timeout(t);
+      return null;
+    } on AuthException catch (e) {
+      final m = e.message.toLowerCase();
+      if (m.contains('already') || m.contains('registered') || m.contains('exists')) {
+        return 'Esse usuário já existe.';
+      }
+      if (m.contains('signup') && (m.contains('disabled') || m.contains('not allowed'))) {
+        return 'No Supabase, ligue "Allow new users to sign up" (Authentication > Sign In / Providers).';
+      }
+      return 'Erro do servidor (${e.statusCode}): ${e.message}';
+    } catch (_) {
+      return 'Sem conexão com o servidor.';
+    } finally {
+      tmp.dispose();
+    }
   }
 
   // ---------------- edição local ----------------

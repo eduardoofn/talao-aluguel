@@ -330,7 +330,14 @@ class _MoradorDialogState extends State<MoradorDialog> {
               ),
               _campo(
                 'Endereço',
-                TextField(controller: _end, decoration: const InputDecoration(hintText: 'Rua ... nº ... Casa ...')),
+                TextField(
+                  controller: _end,
+                  minLines: 2,
+                  maxLines: 4,
+                  keyboardType: TextInputType.text,
+                  textInputAction: TextInputAction.done,
+                  decoration: const InputDecoration(hintText: 'Rua ... nº ... Casa ...'),
+                ),
               ),
               if (_erro != null) Text(_erro!, style: const TextStyle(color: Cores.perigo)),
             ],

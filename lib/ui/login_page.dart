@@ -21,7 +21,7 @@ class _LoginPageState extends State<LoginPage> {
 
   Future<void> _entrar() async {
     if (_email.text.trim().isEmpty || _senha.text.isEmpty) {
-      setState(() => _erro = 'Informe e-mail e senha.');
+      setState(() => _erro = 'Informe usuário e senha.');
       return;
     }
     setState(() {
@@ -71,9 +71,10 @@ class _LoginPageState extends State<LoginPage> {
                         'Cadastre os secrets no GitHub e gere de novo.'),
                   TextField(
                     controller: _email,
-                    keyboardType: TextInputType.emailAddress,
-                    autofillHints: const [AutofillHints.email],
-                    decoration: const InputDecoration(labelText: 'E-mail'),
+                    keyboardType: TextInputType.text,
+                    autocorrect: false,
+                    autofillHints: const [AutofillHints.username],
+                    decoration: const InputDecoration(labelText: 'Usuário (ou e-mail)'),
                   ),
                   const SizedBox(height: 12),
                   TextField(

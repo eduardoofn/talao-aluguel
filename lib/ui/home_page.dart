@@ -87,6 +87,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     await Share.shareXFiles([XFile(f.path, mimeType: 'application/json')], subject: 'Backup do Talão de Aluguel');
   }
 
+  Future<void> _novoUsuario() async {
+    final ok = await showDialog<bool>(context: context, builder: (_) => _NovoUsuarioDialog(state: s));
+    if (ok == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Usuário cadastrado. Já pode entrar com ele.')));
+    }
+  }
+
   Future<void> _sair() async {
     final pend = s.pendentes;
     final ok = await showDialog<bool>(
@@ -125,10 +132,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               onSelected: (v) {
                 if (v == 'sync') s.sincronizar();
                 if (v == 'backup') _exportar();
+                if (v == 'usuario') _novoUsuario();
                 if (v == 'sair') _sair();
               },
               itemBuilder: (_) => const [
                 PopupMenuItem(value: 'sync', child: Text('Sincronizar agora')),
+                PopupMenuItem(value: 'usuario', child: Text('Cadastrar usuário (login)')),
                 PopupMenuItem(value: 'backup', child: Text('Exportar backup (JSON)')),
                 PopupMenuItem(value: 'sair', child: Text('Sair')),
               ],
@@ -187,7 +196,7 @@ class _PainelSyncState extends State<_PainelSync> {
             const SizedBox(height: 10),
             Text(s.textoStatus, style: const TextStyle(fontSize: 16, color: Colors.white)),
             const SizedBox(height: 6),
-            Text('Usuário: ${s.usuarioEmail ?? '—'}', style: const TextStyle(color: Cores.muted)),
+            Text('Usuário: ${s.usuarioExibicao.isEmpty ? '—' : s.usuarioExibicao}', style: const TextStyle(color: Cores.muted)),
             Text('Última sincronização: ${_quando(s.ultimaSync)}', style: const TextStyle(color: Cores.muted)),
             if (s.status == SyncStatus.offline) ...[
               const SizedBox(height: 10),
@@ -232,6 +241,128 @@ class _PainelSyncState extends State<_PainelSync> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _NovoUsuarioDialog extends StatefulWidget {
+  final AppState state;
+  const _NovoUsuarioDialog({required this.state});
+
+  @override
+  State<_NovoUsuarioDialog> createState() => _NovoUsuarioDialogState();
+}
+
+class _NovoUsuarioDialogState extends State<_NovoUsuarioDialog> {
+  final _nome = TextEditingController();
+  final _usuario = TextEditingController();
+  final _senha = TextEditingController();
+  bool _ver = false;
+  bool _salvando = false;
+  String? _erro;
+
+  @override
+  void dispose() {
+    _nome.dispose();
+    _usuario.dispose();
+    _senha.dispose();
+    super.dispose();
+  }
+
+  String get _loginPrevia {
+    final u = _usuario.text.trim();
+    return u.contains('@') ? u.toLowerCase() : AppState.normalizarUsuario(u);
+  }
+
+  Future<void> _salvar() async {
+    setState(() {
+      _salvando = true;
+      _erro = null;
+    });
+    final msg = await widget.state.cadastrarUsuario(
+      nome: _nome.text,
+      usuario: _usuario.text,
+      senha: _senha.text,
+    );
+    if (!mounted) return;
+    if (msg == null) {
+      Navigator.pop(context, true);
+    } else {
+      setState(() {
+        _salvando = false;
+        _erro = msg;
+      });
+    }
+  }
+
+  Widget _campo(String rotulo, Widget campo) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Text(rotulo.toUpperCase(), style: rotuloStyle),
+            ),
+            campo,
+          ],
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Cadastrar usuário'),
+      content: SizedBox(
+        width: 420,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _campo('Nome', TextField(controller: _nome, textCapitalization: TextCapitalization.words)),
+              _campo(
+                'Usuário (login)',
+                TextField(
+                  controller: _usuario,
+                  autocorrect: false,
+                  onChanged: (_) => setState(() {}),
+                  decoration: const InputDecoration(hintText: 'ex.: maria'),
+                ),
+              ),
+              if (_usuario.text.trim().isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Text('Vai entrar como: $_loginPrevia',
+                      style: const TextStyle(color: Cores.muted, fontSize: 12.5)),
+                ),
+              _campo(
+                'Senha (mín. 6 caracteres)',
+                TextField(
+                  controller: _senha,
+                  obscureText: !_ver,
+                  decoration: InputDecoration(
+                    suffixIcon: IconButton(
+                      icon: Icon(_ver ? Icons.visibility_off : Icons.visibility),
+                      onPressed: () => setState(() => _ver = !_ver),
+                    ),
+                  ),
+                ),
+              ),
+              if (_erro != null) Text(_erro!, style: const TextStyle(color: Cores.perigo)),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
+        FilledButton(
+          onPressed: _salvando ? null : _salvar,
+          child: _salvando
+              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+              : const Text('Cadastrar'),
+        ),
+      ],
     );
   }
 }

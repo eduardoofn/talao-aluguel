@@ -192,18 +192,25 @@ class _ReciboTabState extends State<ReciboTab> with AutomaticKeepAliveClientMixi
     String? hint,
   }) =>
       InputDecorator(
-        decoration: const InputDecoration(contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 4)),
+        // mesma altura do campo Ano: usa o padding do tema + dropdown "dense"
+        decoration: const InputDecoration(),
         child: DropdownButtonHideUnderline(
           child: DropdownButton<T>(
             value: value,
             isExpanded: true,
-            isDense: false,
+            isDense: true,
+            style: const TextStyle(fontSize: 16, color: Colors.white, fontFamily: 'Archivo'),
             dropdownColor: Cores.graphite2,
             hint: hint == null ? null : Text(hint),
             items: items,
             onChanged: onChanged,
           ),
         ),
+      );
+
+  ButtonStyle get _estiloBotao => FilledButton.styleFrom(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+        textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
       );
 
   Widget _formulario() {
@@ -311,49 +318,65 @@ class _ReciboTabState extends State<ReciboTab> with AutomaticKeepAliveClientMixi
               },
             ),
             const SizedBox(height: 2),
-            FilledButton.icon(
-              onPressed: m == null || _ocupado ? null : _compartilharImagem,
-              icon: const Icon(Icons.image_outlined),
-              label: const Text('Enviar imagem'),
-              style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 11)),
-            ),
-            const SizedBox(height: 6),
             Row(
               children: [
                 Expanded(
-                  child: OutlinedButton.icon(
+                  child: FilledButton.icon(
+                    onPressed: m == null || _ocupado ? null : _compartilharImagem,
+                    icon: const Icon(Icons.image_outlined, size: 20),
+                    label: const Text('Enviar imagem'),
+                    style: _estiloBotao,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: FilledButton.icon(
                     onPressed: m == null || _ocupado ? null : _compartilharPdf,
-                    icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
+                    icon: const Icon(Icons.picture_as_pdf_outlined, size: 20),
                     label: const Text('Enviar PDF'),
+                    style: _estiloBotao,
                   ),
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: m == null || _ocupado ? null : _imprimir,
-                    icon: const Icon(Icons.print_outlined, size: 18),
-                    label: const Text('Imprimir'),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: m == null ? null : _copiar,
-                    icon: const Icon(Icons.copy, size: 18),
-                    label: const Text('Copiar texto'),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: s.moradores.isEmpty || _ocupado ? null : _imprimirTodos,
-                    icon: const Icon(Icons.library_books_outlined, size: 18),
-                    label: const Text('Todos do mês'),
-                  ),
+                const SizedBox(width: 4),
+                PopupMenuButton<String>(
+                  tooltip: 'Mais opções',
+                  enabled: s.moradores.isNotEmpty && !_ocupado,
+                  color: Cores.graphite2,
+                  icon: const Icon(Icons.more_vert, color: Colors.white),
+                  onSelected: (v) {
+                    if (v == 'imprimir') _imprimir();
+                    if (v == 'copiar') _copiar();
+                    if (v == 'todos') _imprimirTodos();
+                  },
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(
+                      value: 'imprimir',
+                      child: ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(Icons.print_outlined),
+                        title: Text('Imprimir / salvar PDF'),
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: 'copiar',
+                      child: ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(Icons.copy),
+                        title: Text('Copiar texto'),
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: 'todos',
+                      child: ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(Icons.library_books_outlined),
+                        title: Text('Imprimir todos do mês'),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
