@@ -17,6 +17,7 @@ class MoradoresTab extends StatefulWidget {
 class _MoradoresTabState extends State<MoradoresTab> with AutomaticKeepAliveClientMixin {
   AppState get s => widget.state;
   final _busca = TextEditingController();
+  final Set<String> _abertos = {};
 
   @override
   bool get wantKeepAlive => true;
@@ -110,57 +111,91 @@ class _MoradoresTabState extends State<MoradoresTab> with AutomaticKeepAliveClie
   }
 
   Widget _item(Morador m) {
+    final aberto = _abertos.contains(m.id);
     return Card(
       child: InkWell(
         borderRadius: BorderRadius.circular(10),
-        onTap: () => _editar(m),
+        onTap: () => setState(() => aberto ? _abertos.remove(m.id) : _abertos.add(m.id)),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
-          child: Row(
+          padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Flexible(
-                          child: Text(m.nome,
-                              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15, color: Colors.white)),
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(m.nome,
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w600, fontSize: 15, color: Colors.white)),
+                            ),
+                            if (m.dirty) ...[
+                              const SizedBox(width: 6),
+                              const Tooltip(
+                                message: 'Aguardando sincronização',
+                                child: Icon(Icons.cloud_upload_outlined, size: 16, color: Cores.alerta),
+                              ),
+                            ],
+                          ],
                         ),
-                        if (m.dirty) ...[
-                          const SizedBox(width: 6),
-                          const Tooltip(
-                            message: 'Aguardando sincronização',
-                            child: Icon(Icons.cloud_upload_outlined, size: 16, color: Cores.alerta),
-                          ),
-                        ],
+                        const SizedBox(height: 2),
+                        Text(
+                          '${m.endereco} — ${limpaCidade(m.cidade)}',
+                          style: const TextStyle(fontSize: 12.5, color: Color(0xFF8D9297)),
+                        ),
                       ],
                     ),
-                    const SizedBox(height: 3),
-                    Text(
-                      '${brl(m.valor)}  ·  vence dia ${m.venc}  ·  CPF ${m.cpf.isEmpty ? '—' : m.cpf}',
-                      style: const TextStyle(fontFamily: 'CourierPrime', fontSize: 12.5, color: Cores.muted),
+                  ),
+                  Icon(aberto ? Icons.expand_less : Icons.expand_more, color: Cores.muted),
+                ],
+              ),
+              if (aberto) ...[
+                const Divider(height: 18, color: Cores.linha),
+                _detalhe('Valor', brl(m.valor)),
+                _detalhe('Vencimento', 'dia ${m.venc}'),
+                _detalhe('CPF', m.cpf.isEmpty ? '—' : m.cpf),
+                const SizedBox(height: 6),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    TextButton.icon(
+                      onPressed: () => _excluir(m),
+                      icon: const Icon(Icons.delete_outline, size: 18, color: Cores.perigo),
+                      label: const Text('Excluir', style: TextStyle(color: Cores.perigo)),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${m.endereco} — ${limpaCidade(m.cidade)}',
-                      style: const TextStyle(fontSize: 12.5, color: Color(0xFF8D9297)),
+                    const SizedBox(width: 6),
+                    FilledButton.icon(
+                      onPressed: () => _editar(m),
+                      icon: const Icon(Icons.edit_outlined, size: 18),
+                      label: const Text('Editar'),
                     ),
                   ],
                 ),
-              ),
-              IconButton(
-                tooltip: 'Excluir',
-                onPressed: () => _excluir(m),
-                icon: const Icon(Icons.delete_outline, color: Cores.perigo),
-              ),
+              ],
             ],
           ),
         ),
       ),
     );
   }
+
+  Widget _detalhe(String rotulo, String valor) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: Row(
+          children: [
+            SizedBox(width: 92, child: Text(rotulo.toUpperCase(), style: rotuloStyle)),
+            Expanded(
+              child: Text(valor,
+                  style: const TextStyle(fontFamily: 'CourierPrime', fontSize: 14, color: Colors.white)),
+            ),
+          ],
+        ),
+      );
 }
 
 class MoradorDialog extends StatefulWidget {

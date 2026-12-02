@@ -181,7 +181,7 @@ class _ReciboTabState extends State<ReciboTab> with AutomaticKeepAliveClientMixi
   }
 
   Widget _rotulo(String t) => Padding(
-        padding: const EdgeInsets.only(bottom: 6),
+        padding: const EdgeInsets.only(bottom: 3),
         child: Text(t.toUpperCase(), style: rotuloStyle),
       );
 
@@ -210,7 +210,7 @@ class _ReciboTabState extends State<ReciboTab> with AutomaticKeepAliveClientMixi
     final m = _morador;
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -230,7 +230,7 @@ class _ReciboTabState extends State<ReciboTab> with AutomaticKeepAliveClientMixi
                 _agendarPreview();
               },
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 8),
             Row(
               children: [
                 Expanded(
@@ -278,7 +278,7 @@ class _ReciboTabState extends State<ReciboTab> with AutomaticKeepAliveClientMixi
                 ),
               ],
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 8),
             _rotulo('Data de emissão'),
             InkWell(
               onTap: _escolherData,
@@ -288,7 +288,7 @@ class _ReciboTabState extends State<ReciboTab> with AutomaticKeepAliveClientMixi
                 child: Text(ddmmaaaa(_emissao)),
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 8),
             _rotulo('Quem recebe (assinatura)'),
             TextField(
               controller: _recebedor,
@@ -299,8 +299,9 @@ class _ReciboTabState extends State<ReciboTab> with AutomaticKeepAliveClientMixi
                 _agendarPreview();
               },
             ),
-            const SizedBox(height: 6),
             SwitchListTile(
+              dense: true,
+              visualDensity: VisualDensity.compact,
               contentPadding: EdgeInsets.zero,
               value: s.assinatura,
               title: const Text('Mostrar linha de assinatura', style: TextStyle(fontSize: 14)),
@@ -309,14 +310,14 @@ class _ReciboTabState extends State<ReciboTab> with AutomaticKeepAliveClientMixi
                 _agendarPreview();
               },
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 2),
             FilledButton.icon(
               onPressed: m == null || _ocupado ? null : _compartilharImagem,
               icon: const Icon(Icons.image_outlined),
-              label: const Text('Enviar imagem (WhatsApp)'),
-              style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
+              label: const Text('Enviar imagem'),
+              style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 11)),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
             Row(
               children: [
                 Expanded(
@@ -336,7 +337,7 @@ class _ReciboTabState extends State<ReciboTab> with AutomaticKeepAliveClientMixi
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
             Row(
               children: [
                 Expanded(
@@ -355,11 +356,6 @@ class _ReciboTabState extends State<ReciboTab> with AutomaticKeepAliveClientMixi
                   ),
                 ),
               ],
-            ),
-            const SizedBox(height: 10),
-            const Text(
-              'Para arquivar, use Imprimir e escolha "Salvar como PDF".',
-              style: TextStyle(color: Cores.muted, fontSize: 12.5),
             ),
           ],
         ),
@@ -410,7 +406,7 @@ class _ReciboTabState extends State<ReciboTab> with AutomaticKeepAliveClientMixi
           children: [
             SizedBox(
               width: 360,
-              child: SingleChildScrollView(padding: const EdgeInsets.all(16), child: _formulario()),
+              child: SingleChildScrollView(padding: const EdgeInsets.all(12), child: _formulario()),
             ),
             Expanded(
               child: SingleChildScrollView(
@@ -422,10 +418,10 @@ class _ReciboTabState extends State<ReciboTab> with AutomaticKeepAliveClientMixi
         );
       }
       return ListView(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(10),
         children: [
           _preview(),
-          const SizedBox(height: 16),
+          const SizedBox(height: 10),
           _formulario(),
         ],
       );

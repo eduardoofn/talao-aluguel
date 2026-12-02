@@ -56,7 +56,7 @@ ThemeData temaTalao() {
       filled: true,
       fillColor: Cores.campo,
       isDense: true,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
       border: borda,
       enabledBorder: borda,
       focusedBorder: borda.copyWith(borderSide: const BorderSide(color: Cores.stamp, width: 2)),
@@ -72,6 +72,17 @@ ThemeData temaTalao() {
       ),
     ),
     dialogTheme: const DialogThemeData(backgroundColor: Cores.graphite2),
+    // botões de texto e contornados com texto branco (ex.: Cancelar, Enviar PDF, Imprimir)
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(foregroundColor: Colors.white),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: Colors.white,
+        side: const BorderSide(color: Cores.linha),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+      ),
+    ),
     snackBarTheme: const SnackBarThemeData(
       backgroundColor: Cores.ok,
       contentTextStyle: TextStyle(color: Colors.white),
